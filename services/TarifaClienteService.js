@@ -1,4 +1,5 @@
 import PrebillApiClient from '../core/PrebillApiClient.js';
+import { hasMaxDecimals } from '../core/http.js';
 
 // Tarifas del despacho y de cada cliente, e IVA e idioma por cliente, en ReportesSandbox.
 // NO escribe en Books (el IVA solo guarda el ID de un impuesto que ya existe en Books).
@@ -20,7 +21,7 @@ const orgId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
 const idParam = value => typeof value === 'string' && /^\d{1,12}$/.test(value);
 const clienteId = value => typeof value === 'string' && /^\d{1,25}$/.test(value);
 const localId = value => Number.isInteger(value) && value > 0;
-const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && Math.round(value * 100) === value * 100;
+const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && hasMaxDecimals(value);
 const present = value => value !== undefined && value !== null && value !== '';
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 

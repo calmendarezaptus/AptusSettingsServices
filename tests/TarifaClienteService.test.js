@@ -74,3 +74,8 @@ test('IVA del cliente: el impuesto debe existir en Books (422) y no se escribe s
     await assert.rejects(service.updateClienteConfig('x', { idioma: 'es' }), /cliente/);
     await assert.rejects(service.createTarifa({ moneda: 'MXN', tarifa: 1, proyecto_id: 1 }), e => e.status === 403);
 });
+
+test('tarifa con 2 decimales no exactos en binario (1.1, 4.90...) se acepta', () => {
+    for (const v of [1.1, 1.15, 2.2, 0.29, 0.07, 1.12, 4.9, 8.05, 2.03]) assert.equal(validateTarifa({ moneda: 'MXN', tarifa: v }).tarifa, v);
+    assert.throws(() => validateTarifa({ moneda: 'MXN', tarifa: 1.001 }));
+});

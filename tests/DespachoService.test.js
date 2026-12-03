@@ -77,3 +77,8 @@ test('catálogos: niveles con tarifas, tareas y categorías; solo los niveles se
     await assert.rejects(f.service.updateItem('categorias-gasto', '9/x', { activo: true }), e => e.status === 400);
     assert.deepEqual(writes(f.calls).map(c => `${c.method} ${c.path}`), ['post /tipos-abogado', 'patch /tareas-estandar/9', 'delete /tipos-abogado/4']);
 });
+
+test('tarifa del nivel con 2 decimales no exactos en binario (1.1, 4.90...) se acepta', () => {
+    for (const v of [1.1, 1.15, 2.2, 0.29, 0.07, 1.12, 4.9, 8.05, 2.03]) assert.equal(CATALOGOS['tipos-abogado'].validate({ nombre: 'Socio', tarifa_mxn: v }, true).tarifa_mxn, v);
+    assert.throws(() => CATALOGOS['tipos-abogado'].validate({ nombre: 'Socio', tarifa_mxn: 1.001 }, true));
+});

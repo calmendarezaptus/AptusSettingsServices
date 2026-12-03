@@ -59,3 +59,8 @@ test('sincronizar llama a sincronizar-zoho; respuestas raras se marcan inciertas
     await assert.rejects(fixture({ 'patch /abogados/3': 'ok' }).service.update('3', { activo: true }), e => e.outcome_unknown === true);
     await assert.rejects(fixture({ 'get /zoho/usuarios': {} }).service.usuariosBooks(), e => e.status === 502);
 });
+
+test('tarifa propia con 2 decimales no exactos en binario (1.1, 4.90...) se acepta', () => {
+    for (const v of [1.1, 1.15, 2.2, 0.29, 0.07, 1.12, 4.9, 8.05, 2.03]) assert.equal(validateAbogadoPatch({ tarifas_propias: { MXN: v } }).tarifa_propia_mxn, v);
+    assert.throws(() => validateAbogadoPatch({ tarifas_propias: { MXN: 1.001 } }));
+});

@@ -1,4 +1,5 @@
 import PrebillApiClient from '../core/PrebillApiClient.js';
+import { hasMaxDecimals } from '../core/http.js';
 
 // Configuración del despacho en ReportesSandbox: /config-despacho (factura, respaldo, responsables,
 // CFDI y membrete), conceptos de factura y catálogos (niveles, tareas estándar, categorías de gasto).
@@ -12,7 +13,7 @@ const orgId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
 const idParam = value => typeof value === 'string' && /^\d{1,12}$/.test(value);
 const has = (body, key) => Object.prototype.hasOwnProperty.call(body, key);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && Math.round(value * 100) === value * 100;
+const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && hasMaxDecimals(value);
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const utbms = value => typeof value === 'string' && /^[A-Za-z0-9]{0,10}$/.test(value);
 const flag = value => value === 0 || value === 1;

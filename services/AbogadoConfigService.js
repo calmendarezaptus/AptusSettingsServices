@@ -1,4 +1,5 @@
 import PrebillApiClient from '../core/PrebillApiClient.js';
+import { hasMaxDecimals } from '../core/http.js';
 
 // Configuración de abogados en ReportesSandbox: nivel, activo, tarifa propia por moneda, enlace con
 // su usuario de Books y si puede ser responsable. Todo por PATCH /abogados/:id.
@@ -14,7 +15,7 @@ export const RESPONSABLES = ['facturacion', 'cobranza', 'general'];
 const orgId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
 const idParam = value => typeof value === 'string' && /^\d{1,12}$/.test(value);
 const localId = value => Number.isInteger(value) && value > 0;
-const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && Math.round(value * 100) === value * 100;
+const money = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1e7 && hasMaxDecimals(value);
 const has = (body, key) => Object.prototype.hasOwnProperty.call(body, key);
 
 // Solo estos campos; nombre, foto y correo no se editan desde aquí (salen del usuario de Books).
