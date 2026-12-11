@@ -73,6 +73,12 @@ export function validateClienteConfig(body) {
         if (body.idioma !== '' && !IDIOMAS.includes(body.idioma)) throw new TarifaError('idioma debe ser es, en o vacío (el de Books).');
         payload.idioma = body.idioma;
     }
+    // Razón social a la que se expide el CFDI por omisión (null = el cliente padre).
+    if (body.razon_social_omision_id !== undefined) {
+        const v = body.razon_social_omision_id;
+        if (v !== null && !(Number.isInteger(v) && v > 0)) throw new TarifaError('razon_social_omision_id debe ser el id de una razón social, o null para el cliente padre.');
+        payload.razon_social_omision_id = v;
+    }
     if (!Object.keys(payload).length) throw new TarifaError('No hay cambios que guardar.');
     return payload;
 }

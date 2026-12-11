@@ -25,6 +25,15 @@ test('rutas: lecturas permitidas, el resto 404, validación sin red y sin conexi
         r = await send('PATCH', '/abogados/3', { activo: true });
         assert.equal(r.status, 503); assert.equal((await r.json()).outcome_unknown, false);
         assert.equal((await send('POST', '/abogados/3/sincronizar-books')).status, 503);
+        // Razones sociales: formato sin red; lo válido llega a la conexión (503)
+        assert.equal((await send('GET', '/razones-sociales?activa=1')).status, 503);
+        assert.equal((await send('GET', '/clientes/446794000018976759/razones-sociales')).status, 503);
+        assert.equal((await send('POST', '/clientes/446794000018976759/razones-sociales', { rfc: 'X' })).status, 400);
+        assert.equal((await send('POST', '/clientes/446794000018976759/razones-sociales', { rfc: 'XIA190128J61', nombre: 'X', regimen_fiscal: '601', cp: '62661' })).status, 503);
+        assert.equal((await send('PATCH', '/razones-sociales/4', {})).status, 400);
+        assert.equal((await send('PATCH', '/razones-sociales/4', { activa: false })).status, 503);
+        assert.equal((await send('DELETE', '/razones-sociales/x')).status, 400);
+        assert.equal((await send('DELETE', '/razones-sociales/4')).status, 503);
         // Despacho: validación sin red; lo válido llega a la conexión (503)
         assert.equal((await send('PATCH', '/config-despacho', { otra: { a: 1 } })).status, 400);
         assert.equal((await send('PATCH', '/config-despacho', { factura: { modo: 'tarea' } })).status, 503);

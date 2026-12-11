@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import AbogadoConfigService from './services/AbogadoConfigService.js';
 import DespachoService, { CATALOGOS } from './services/DespachoService.js';
 import TarifaClienteService from './services/TarifaClienteService.js';
+import RazonSocialService from './services/RazonSocialService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
 
@@ -51,6 +52,14 @@ app.delete('/:organizationId/tarifas/:tarifaId', route('Error interno borrando l
 app.get('/:organizationId/impuestos', route('Error interno consultando impuestos.', req => tarifas(req).impuestos()));
 app.get('/:organizationId/clientes/:clienteId/config', route('Error interno consultando el cliente.', req => tarifas(req).clienteConfig(req.params.clienteId)));
 app.patch('/:organizationId/clientes/:clienteId/config', route('Error interno guardando el cliente.', req => tarifas(req).updateClienteConfig(req.params.clienteId, req.body)));
+
+// ── Razones sociales hijas de un cliente (receptores de CFDI ligados al cliente padre) ──
+const razones = req => new RazonSocialService(req.params.organizationId, { req });
+app.get('/:organizationId/clientes/:clienteId/razones-sociales', route('Error interno consultando las razones sociales.', req => razones(req).delCliente(req.params.clienteId, req.query)));
+app.post('/:organizationId/clientes/:clienteId/razones-sociales', route('Error interno guardando la razón social.', req => razones(req).crear(req.params.clienteId, req.body)));
+app.get('/:organizationId/razones-sociales', route('Error interno consultando las razones sociales.', req => razones(req).lista(req.query)));
+app.patch('/:organizationId/razones-sociales/:razonId', route('Error interno guardando la razón social.', req => razones(req).actualizar(req.params.razonId, req.body)));
+app.delete('/:organizationId/razones-sociales/:razonId', route('Error interno borrando la razón social.', req => razones(req).borrar(req.params.razonId)));
 
 // ── Lecturas permitidas (GET /:organizationId/<catalogo>) y filtros que se reenvían ──
 export const CATALOGS = {
