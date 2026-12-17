@@ -25,9 +25,10 @@ test('login: arma la URL de Zoho; valida org, origen, nonce y configuración', (
     assert.equal(u.searchParams.get('redirect_uri'), 'https://x/auth/callback');
     assert.ok(!u.toString().includes('sec'), 'el secreto no va en la URL');
     assert.throws(() => urlLogin({ organization_id: 'x', origen: ORIGEN, nonce: NONCE }, c), LoginError);
+    assert.throws(() => urlLogin({ organization_id: '897463505', origen: ORIGEN, nonce: NONCE }, c), e => e.status === 403);
     assert.throws(() => urlLogin({ organization_id: '1', origen: 'https://evil.com', nonce: NONCE }, c), /no puede iniciar/);
-    assert.throws(() => urlLogin({ organization_id: '1', origen: ORIGEN, nonce: 'corto' }, c), LoginError);
-    assert.throws(() => urlLogin({ organization_id: '1', origen: ORIGEN, nonce: NONCE }, configuracion({})), e => e.status === 503);
+    assert.throws(() => urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: 'corto' }, c), LoginError);
+    assert.throws(() => urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }, configuracion({})), e => e.status === 503);
 });
 
 // Zoho simulado: token y lista de usuarios.

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import axios from 'axios';
-import { firmarPase } from '../core/pase.js';
+import { firmarPase, modoDe } from '../core/pase.js';
 import { isValidOrganizationId } from '../core/http.js';
 
 // "Entrar con Zoho" (docs/DISENO_AUTH_ZOHO.md §4). Solo esta función firma pases.
@@ -54,6 +54,7 @@ export function urlLogin(query, c = configuracion(), ahora = Date.now()) {
     const { organization_id: org, origen, nonce } = query;
     if (!isValidOrganizationId(org)) throw new LoginError('Falta la organización.');
     if (!origenPermitido(origen)) throw new LoginError('Esta pantalla no puede iniciar sesión.');
+    if (modoDe(org) === 'apagado') throw new LoginError('Entrar con Zoho todavía no está habilitado para esta organización.', 403);
     if (typeof nonce !== 'string' || !NONCE.test(nonce)) throw new LoginError('El inicio de sesión no es válido. Vuelve a intentarlo.');
     if (!c.lista) throw new LoginError('El inicio de sesión con Zoho todavía no está configurado. Avisa a un administrador.', 503);
     const u = new URL('https://accounts.zoho.com/oauth/v2/auth');
