@@ -9,11 +9,31 @@ import TarifaClienteService from './services/TarifaClienteService.js';
 import RazonSocialService from './services/RazonSocialService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
+import { usarPase } from './core/pase.js';
+import { urlLogin, completarLogin, paginaResultado, LoginError } from './services/LoginZohoService.js';
 
 dotenv.config();
 
 const app = express();
 app.use(express.json());
+// "Entrar con Zoho": verifica el pase (X-Aptus-Pase) y expone GET /:org/auth/yo. Modo por APTUS_AUTH_MODO (observar por omisión).
+usarPase(app);
+
+// ── Entrar con Zoho (ventana emergente; docs/DISENO_AUTH_ZOHO.md) ─────────────
+const sinCache = res => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+app.get('/auth/login', (req, res) => {
+    sinCache(res);
+    try { return res.redirect(302, urlLogin(req.query)); }
+    catch (error) { return res.status(error instanceof LoginError ? error.status : 500).type('html').send(paginaResultado({ origen: req.query.origen, nonce: req.query.nonce, error: error instanceof LoginError ? error.message : 'Error interno iniciando sesión.' })); }
+});
+app.get('/auth/callback', async (req, res) => {
+    sinCache(res);
+    try { return res.type('html').send(paginaResultado(await completarLogin(req.query))); }
+    catch (error) {
+        if (!(error instanceof LoginError)) console.error('Error interno en /auth/callback');
+        return res.status(error instanceof LoginError ? error.status : 500).type('html').send(paginaResultado({ origen: error.origen, nonce: error.nonce, error: error instanceof LoginError ? error.message : 'Error interno iniciando sesión.' }));
+    }
+});
 
 // Cada ruta crea su servicio dentro del try: una organización inválida responde 400 en JSON.
 const route = (internalMessage, handler) => async (req, res) => {
