@@ -17,7 +17,7 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 // "Entrar con Zoho": verifica el pase (X-Aptus-Pase) y expone GET /:org/auth/yo. Modo por APTUS_AUTH_MODO (observar por omisión).
-usarPase(app);
+usarPase(app, { funcion: 'aptus_settings_services' });
 
 // ── Entrar con Zoho (ventana emergente; docs/DISENO_AUTH_ZOHO.md) ─────────────
 const sinCache = res => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
