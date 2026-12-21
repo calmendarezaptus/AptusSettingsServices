@@ -31,12 +31,23 @@ test('login: arma la URL de Zoho; valida org, origen, nonce y configuración', (
     assert.throws(() => urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }, configuracion({})), e => e.status === 503);
 });
 
-// Zoho simulado: token y lista de usuarios.
-const zoho = ({ usuarios, users401 = false, tokenFalla = false } = {}) => ({
+// Zoho simulado: token, /users/me y lista de usuarios (paginada).
+//   me: objeto usuario | 'rechazo' (401, código 57) | '404' | undefined (sin usuario)
+//   users401: la lista rechaza (como a quien no es administrador). paginas: lista de páginas de usuarios.
+const falla = (status, code) => Object.assign(new Error('x'), { response: { status, data: { code } } });
+const zoho = ({ me, usuarios, paginas, users401 = false, tokenFalla = false, llamadas = [] } = {}) => ({
     async post(url, _b, { params }) { assert.match(url, /^https:\/\/accounts\.zoho\.com\/oauth\/v2\/token$/); assert.equal(params.client_secret, 'sec'); if (tokenFalla) throw new Error('x'); return { data: { access_token: 'tku', api_domain: 'https://www.zohoapis.com' } }; },
     async get(url, { params, headers }) {
-        assert.equal(url, 'https://www.zohoapis.com/books/v3/users'); assert.equal(headers.Authorization, 'Zoho-oauthtoken tku'); assert.equal(params.organization_id, '636939444');
-        if (users401) { const e = new Error('x'); e.response = { status: 401, data: { code: 57 } }; throw e; }
+        assert.equal(headers.Authorization, 'Zoho-oauthtoken tku'); assert.equal(params.organization_id, '636939444');
+        llamadas.push(url.replace('https://www.zohoapis.com/books/v3/', '') + (params.page ? `#${params.page}` : ''));
+        if (url === 'https://www.zohoapis.com/books/v3/users/me') {
+            if (me === 'rechazo') throw falla(401, 57);
+            if (me === '404') throw falla(404, 5);
+            return { data: me ? { user: me } : {} };
+        }
+        assert.equal(url, 'https://www.zohoapis.com/books/v3/users');
+        if (users401) throw falla(401, 57);
+        if (paginas) return { data: { users: paginas[params.page - 1], page_context: { has_more_page: params.page < paginas.length } } };
         return { data: { users: usuarios } };
     },
 });
@@ -50,8 +61,26 @@ test('callback: usuario activo de la organización → pase firmado para esa org
     assert.deepEqual([p.pase.org, p.pase.uid, p.pase.email, p.pase.rol], ['636939444', '460000000012345', 'ana@x.mx', 'admin']);
 });
 
+test('callback: usuario que no es administrador (la lista de usuarios lo rechaza) entra por /users/me', async () => {
+    const llamadas = [];
+    const r = await completarLogin({ code: 'c1', state: state() }, { c, http: zoho({ me: { user_id: 777, status: 'active', email: 'b@x.mx', name: 'Beto', user_role: 'staff' }, users401: true, llamadas }) });
+    const p = leerPase(r.pase);
+    assert.deepEqual([p.ok, p.pase.uid, p.pase.rol], [true, '777', 'staff']);
+    assert.deepEqual(llamadas, ['users/me']);
+});
+
+test('callback: si /users/me no responde, busca en la lista con paginación', async () => {
+    const llamadas = [];
+    const r = await completarLogin({ code: 'c1', state: state() }, { c, http: zoho({ me: '404', paginas: [[{ user_id: 1, is_current_user: false }], [{ user_id: 2, is_current_user: true, status: 'active' }]], llamadas }) });
+    assert.equal(leerPase(r.pase).pase.uid, '2');
+    assert.deepEqual(llamadas, ['users/me', 'users#1', 'users#2']);
+    // /users/me no responde y la lista rechaza (no administrador): no se dice "no pertenece", sino que no se pudo confirmar.
+    await assert.rejects(completarLogin({ code: 'c', state: state() }, { c, http: zoho({ me: '404', users401: true }) }), e => e.status === 502);
+});
+
 test('callback: rechazos (otra org, inactivo, state alterado o vencido, error de Zoho, sin code)', async () => {
-    await assert.rejects(completarLogin({ code: 'c', state: state() }, { c, http: zoho({ users401: true }) }), e => e.status === 403 && e.nonce === NONCE);
+    await assert.rejects(completarLogin({ code: 'c', state: state() }, { c, http: zoho({ me: 'rechazo', users401: true }) }), e => e.status === 403 && e.nonce === NONCE);
+    await assert.rejects(completarLogin({ code: 'c', state: state() }, { c, http: zoho({ me: { user_id: 5, status: 'inactive' } }) }), e => e.status === 403);
     await assert.rejects(completarLogin({ code: 'c', state: state() }, { c, http: zoho({ usuarios: [{ user_id: 1, is_current_user: true, status: 'inactive' }] }) }), e => e.status === 403);
     await assert.rejects(completarLogin({ code: 'c', state: state() + 'x' }, { c, http: zoho() }), /no es válido/);
     await assert.rejects(completarLogin({ code: 'c', state: state(Date.now() - 11 * 60_000) }, { c, http: zoho() }), /tardó/);

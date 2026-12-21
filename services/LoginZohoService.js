@@ -85,22 +85,47 @@ export async function completarLogin(query, { c = configuracion(), http = axios,
     } catch { throw avisar('No se pudo completar el inicio de sesión con Zoho.', 502); }
     if (!token) throw avisar('No se pudo completar el inicio de sesión con Zoho.', 502);
 
-    // ¿El usuario que entró pertenece al Books de la organización? Con su propio token: si no es de la
-    // organización, Books responde 401/403 o código 57.
-    let usuarios;
-    try {
-        const r = await http.get(`${api}/books/v3/users`, { params: { organization_id: st.org, per_page: 200 }, headers: { Authorization: `Zoho-oauthtoken ${token}` }, timeout: 15000 });
-        usuarios = r.data?.users;
-    } catch (error) {
-        const s = error.response?.status, code = error.response?.data?.code;
-        if (s === 401 || s === 403 || code === 57 || code === 6041) throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403);
+    // ¿El usuario que entró pertenece al Books de la organización? Con su propio token.
+    let yo;
+    try { yo = await usuarioDeBooks(http, api, st.org, token); }
+    catch (error) {
+        if (error.rechazo) throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403);
         throw avisar('No se pudo confirmar tu usuario con Zoho Books.', 502);
     }
-    const yo = Array.isArray(usuarios) ? usuarios.find(u => u.is_current_user) : null;
-    if (!yo || yo.status !== 'active') throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403);
+    if (!yo) { console.warn('[login] sin usuario actual en Books', { org: st.org }); throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403); }
+    if (yo.status && yo.status !== 'active') { console.warn('[login] usuario no activo en Books', { org: st.org, status: yo.status }); throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403); }
 
     const pase = firmarPase({ org: st.org, uid: String(yo.user_id), email: yo.email ?? '', nombre: yo.name ?? '', rol: yo.user_role ?? '' }, { privada: c.privada, kid: c.kid, ahora });
     return { origen: st.origen, nonce: st.nonce, pase };
+}
+
+// El usuario que entró, según el Books de la organización, o null. Lanza { rechazo: true } si Books dice que no
+// tiene acceso. Primero /users/me: cualquier usuario puede leerse a sí mismo. La lista de usuarios (/users) solo
+// la ven los administradores de ese Books; queda como respaldo, con paginación. En la bitácora solo van org,
+// paso, status y código de Books: nunca el token ni el correo.
+const RECHAZO = new Set([57, 6041]);
+const esRechazo = error => [401, 403].includes(error.response?.status) || RECHAZO.has(error.response?.data?.code);
+export async function usuarioDeBooks(http, api, org, token) {
+    const headers = { Authorization: `Zoho-oauthtoken ${token}` };
+    const anotar = (paso, error) => console.warn('[login] Books rechazó la consulta', { org, paso, status: error.response?.status ?? null, code: error.response?.data?.code ?? null });
+    let primero;
+    try {
+        const r = await http.get(`${api}/books/v3/users/me`, { params: { organization_id: org }, headers, timeout: 15000 });
+        if (r.data?.user?.user_id) return r.data.user;
+    } catch (error) { anotar('users/me', error); primero = error; }
+    try {
+        for (let page = 1; page <= 10; page++) {
+            const r = await http.get(`${api}/books/v3/users`, { params: { organization_id: org, per_page: 200, page }, headers, timeout: 15000 });
+            const yo = (r.data?.users ?? []).find(u => u.is_current_user);
+            if (yo) return yo;
+            if (!r.data?.page_context?.has_more_page) return null;
+        }
+        return null;
+    } catch (error) {
+        anotar('users', error);
+        // La lista también rechaza a quien no es administrador: solo es "no pertenece" si /users/me también falló así.
+        throw Object.assign(new Error('books'), { rechazo: esRechazo(error) && (!primero || esRechazo(primero)) });
+    }
 }
 
 // Página mínima de la ventana emergente: entrega el resultado a la pantalla que la abrió y se cierra.
