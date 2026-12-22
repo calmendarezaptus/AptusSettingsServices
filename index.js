@@ -25,7 +25,7 @@ usarPase(app, { funcion: 'aptus_settings_services' });
 const sinCache = res => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
 app.get('/auth/login', async (req, res) => {
     sinCache(res);
-    try { return res.redirect(302, await urlLogin(req.query)); }
+    try { return res.redirect(302, await urlLogin(req.query, undefined, undefined, { req })); }
     catch (error) { return res.status(error instanceof LoginError ? error.status : 500).type('html').send(paginaResultado({ origen: req.query.origen, nonce: req.query.nonce, error: error instanceof LoginError ? error.message : 'Error interno iniciando sesión.' })); }
 });
 app.get('/auth/callback', async (req, res) => {

@@ -10,13 +10,14 @@ export default class PerfilService {
         this.organizationId = organizationId;
         this.perfil = perfil;
         this.modo = modo;
+        this.req = req; // sin la petición Catalyst no puede leer la conexión a la instancia
         this.monedas = monedas ?? (() => new MonedasService(organizationId, { req }).obtener());
     }
 
     async obtener() {
         const org = String(this.organizationId);
         if (!/^\d+$/.test(org)) { const e = new Error('Organización inválida.'); e.status = 400; throw e; }
-        const p = await this.perfil(org).catch(() => null);
+        const p = await this.perfil(org, this.req).catch(() => null);
         const delServidor = !!p && (p.pais || p.impuesto || p.moneda_base || p.entrar_con_zoho || Object.keys(p.modulos_books ?? {}).length);
         const m = p?.moneda_base ? { moneda_base: p.moneda_base, monedas: p.monedas, fuente: 'servidor' } : await this.monedas();
         return {
@@ -25,7 +26,7 @@ export default class PerfilService {
             impuesto: p?.impuesto ?? null,
             moneda_base: m.moneda_base ?? null,
             monedas: m.monedas ?? [],
-            entrar_con_zoho: await this.modo(org),
+            entrar_con_zoho: await this.modo(org, { req: this.req }),
             modulos_books: p?.modulos_books ?? {},
             fuente: { perfil: delServidor ? 'servidor' : null, monedas: m.fuente ?? null },
         };

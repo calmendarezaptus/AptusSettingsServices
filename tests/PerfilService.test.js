@@ -25,3 +25,10 @@ test('perfil: sin perfil en la instancia, moneda de Books y lo demás vacío', a
     assert.equal((await caido.obtener()).moneda_base, null);
     await assert.rejects(new PerfilService('abc').obtener(), e => e.status === 400);
 });
+
+test('perfil: pasa la petición a la lectura del perfil y al modo', async () => {
+    const req = { id: 'peticion' }, vistos = [];
+    const s = new PerfilService('636939444', { req, perfil: async (o, r) => { vistos.push(r); return perfilRios; }, modo: async (o, op) => { vistos.push(op.req); return 'observar'; } });
+    await s.obtener();
+    assert.deepEqual(vistos, [req, req]);
+});

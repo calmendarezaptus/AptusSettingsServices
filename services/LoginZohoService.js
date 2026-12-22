@@ -51,7 +51,7 @@ export function leerState(state, privada, ahora = Date.now()) {
 }
 
 // modo(org): modo de Entrar con Zoho del despacho (por omisión, el de su perfil; core/pase.js).
-export async function urlLogin(query, c = configuracion(), ahora = Date.now(), { modo = modoDeOrg } = {}) {
+export async function urlLogin(query, c = configuracion(), ahora = Date.now(), { req = null, modo = o => modoDeOrg(o, { req }) } = {}) {
     const { organization_id: org, origen, nonce } = query;
     if (!isValidOrganizationId(org)) throw new LoginError('Falta la organización.');
     if (!origenPermitido(origen)) throw new LoginError('Esta pantalla no puede iniciar sesión.');
