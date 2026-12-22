@@ -8,6 +8,7 @@ import DespachoService, { CATALOGOS } from './services/DespachoService.js';
 import TarifaClienteService from './services/TarifaClienteService.js';
 import RazonSocialService from './services/RazonSocialService.js';
 import MonedasService from './services/MonedasService.js';
+import PerfilService from './services/PerfilService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
 import { usarPase } from './core/pase.js';
@@ -22,9 +23,9 @@ usarPase(app, { funcion: 'aptus_settings_services' });
 
 // ── Entrar con Zoho (ventana emergente; docs/DISENO_AUTH_ZOHO.md) ─────────────
 const sinCache = res => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-app.get('/auth/login', (req, res) => {
+app.get('/auth/login', async (req, res) => {
     sinCache(res);
-    try { return res.redirect(302, urlLogin(req.query)); }
+    try { return res.redirect(302, await urlLogin(req.query)); }
     catch (error) { return res.status(error instanceof LoginError ? error.status : 500).type('html').send(paginaResultado({ origen: req.query.origen, nonce: req.query.nonce, error: error instanceof LoginError ? error.message : 'Error interno iniciando sesión.' })); }
 });
 app.get('/auth/callback', async (req, res) => {
@@ -58,6 +59,8 @@ app.get('/:organizationId/conceptos-factura', route('Error interno consultando l
 app.get('/:organizationId/conceptos-factura/faltantes', route('Error interno consultando los conceptos.', req => despacho(req).conceptosFaltantes()));
 app.patch('/:organizationId/conceptos-factura/:clave', route('Error interno vinculando el concepto.', req => despacho(req).updateConcepto(req.params.clave, req.body)));
 // Moneda base y monedas del despacho (solo eso: la configuración completa trae datos bancarios).
+// Perfil del despacho: país, impuesto, monedas, modo de Entrar con Zoho y módulos de Books (docs/PERFIL_DESPACHO.md).
+app.get('/:organizationId/perfil', route('Error interno consultando el perfil del despacho.', req => new PerfilService(req.params.organizationId, { req }).obtener()));
 app.get('/:organizationId/monedas', route('Error interno consultando las monedas.', req => new MonedasService(req.params.organizationId, { req }).obtener()));
 app.get('/:organizationId/articulos-books', route('Error interno consultando artículos de Books.', req => despacho(req).articulos()));
 for (const name of Object.keys(CATALOGOS)) {

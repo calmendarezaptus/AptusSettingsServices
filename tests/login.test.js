@@ -17,18 +17,20 @@ test('orígenes permitidos', () => {
     for (const o of ['https://evil.com', 'http://aptuslegal.app', 'https://aptuslegal.app.evil.com', 'https://x.onslate.com.evil.com', 'https://otro.onslate.com', undefined]) assert.ok(!origenPermitido(o), o);
 });
 
-test('login: arma la URL de Zoho; valida org, origen, nonce y configuración', () => {
-    const u = new URL(urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }, c));
+test('login: arma la URL de Zoho; valida org, origen, modo del perfil, nonce y configuración', async () => {
+    const modo = async org => (org === '897463505' ? 'apagado' : 'observar'); // perfil simulado
+    const url = (q, conf = c) => urlLogin(q, conf, Date.now(), { modo });
+    const u = new URL(await url({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }));
     assert.equal(u.origin + u.pathname, 'https://accounts.zoho.com/oauth/v2/auth');
     assert.equal(u.searchParams.get('scope'), 'ZohoBooks.settings.READ');
     assert.equal(u.searchParams.get('access_type'), 'online');
     assert.equal(u.searchParams.get('redirect_uri'), 'https://x/auth/callback');
     assert.ok(!u.toString().includes('sec'), 'el secreto no va en la URL');
-    assert.throws(() => urlLogin({ organization_id: 'x', origen: ORIGEN, nonce: NONCE }, c), LoginError);
-    assert.throws(() => urlLogin({ organization_id: '897463505', origen: ORIGEN, nonce: NONCE }, c), e => e.status === 403);
-    assert.throws(() => urlLogin({ organization_id: '1', origen: 'https://evil.com', nonce: NONCE }, c), /no puede iniciar/);
-    assert.throws(() => urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: 'corto' }, c), LoginError);
-    assert.throws(() => urlLogin({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }, configuracion({})), e => e.status === 503);
+    await assert.rejects(url({ organization_id: 'x', origen: ORIGEN, nonce: NONCE }), LoginError);
+    await assert.rejects(url({ organization_id: '897463505', origen: ORIGEN, nonce: NONCE }), e => e.status === 403);
+    await assert.rejects(url({ organization_id: '1', origen: 'https://evil.com', nonce: NONCE }), /no puede iniciar/);
+    await assert.rejects(url({ organization_id: '636939444', origen: ORIGEN, nonce: 'corto' }), LoginError);
+    await assert.rejects(url({ organization_id: '636939444', origen: ORIGEN, nonce: NONCE }, configuracion({})), e => e.status === 503);
 });
 
 // Zoho simulado: token, /users/me y lista de usuarios (paginada).

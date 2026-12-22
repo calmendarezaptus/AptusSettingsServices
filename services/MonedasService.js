@@ -43,8 +43,9 @@ export default class MonedasService {
     async desdeServidor() {
         try {
             const data = await this.api.request('get', '/config-despacho', { stage: 'monedas', timeout: 10000 });
-            const base = data?.moneda_base ?? data?.config?.moneda_base;
-            const lista = data?.monedas ?? data?.config?.monedas;
+            // Formato acordado: perfil.moneda_base / perfil.monedas (docs/PERFIL_DESPACHO.md); también en el nivel superior o en config.
+            const base = data?.perfil?.moneda_base ?? data?.moneda_base ?? data?.config?.moneda_base;
+            const lista = data?.perfil?.monedas ?? data?.monedas ?? data?.config?.monedas;
             return normalizarMonedas(base, lista);
         } catch (error) {
             console.warn('[monedas] el servidor no respondió', { org: this.organizationId, status: error?.status ?? null, stage: error?.stage ?? null });
