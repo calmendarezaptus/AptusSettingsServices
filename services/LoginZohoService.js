@@ -95,7 +95,7 @@ export async function completarLogin(query, { c = configuracion(), http = axios,
     if (!yo) { console.warn('[login] sin usuario actual en Books', { org: st.org }); throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403); }
     if (yo.status && yo.status !== 'active') { console.warn('[login] usuario no activo en Books', { org: st.org, status: yo.status }); throw avisar('Tu usuario de Zoho no pertenece a esta organización.', 403); }
 
-    const pase = firmarPase({ org: st.org, uid: String(yo.user_id), email: yo.email ?? '', nombre: yo.name ?? '', rol: yo.user_role ?? '' }, { privada: c.privada, kid: c.kid, ahora });
+    const pase = firmarPase({ org: st.org, uid: String(yo.user_id), email: yo.email ?? '', nombre: yo.name ?? '', rol: yo.user_role ?? '', rol_id: yo.role_id != null ? String(yo.role_id) : '' }, { privada: c.privada, kid: c.kid, ahora });
     return { origen: st.origen, nonce: st.nonce, pase };
 }
 

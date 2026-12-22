@@ -63,9 +63,9 @@ test('callback: usuario activo de la organización → pase firmado para esa org
 
 test('callback: usuario que no es administrador (la lista de usuarios lo rechaza) entra por /users/me', async () => {
     const llamadas = [];
-    const r = await completarLogin({ code: 'c1', state: state() }, { c, http: zoho({ me: { user_id: 777, status: 'active', email: 'b@x.mx', name: 'Beto', user_role: 'staff' }, users401: true, llamadas }) });
+    const r = await completarLogin({ code: 'c1', state: state() }, { c, http: zoho({ me: { user_id: 777, status: 'active', email: 'b@x.mx', name: 'Beto', user_role: 'staff', role_id: 4600000000123 }, users401: true, llamadas }) });
     const p = leerPase(r.pase);
-    assert.deepEqual([p.ok, p.pase.uid, p.pase.rol], [true, '777', 'staff']);
+    assert.deepEqual([p.ok, p.pase.uid, p.pase.rol, p.pase.rol_id], [true, '777', 'staff', '4600000000123']);
     assert.deepEqual(llamadas, ['users/me']);
 });
 
