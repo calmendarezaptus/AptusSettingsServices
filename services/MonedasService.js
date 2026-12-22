@@ -7,6 +7,9 @@ import AuthService from '../core/AuthService.js';
 import PrebillApiClient from '../core/PrebillApiClient.js';
 
 const TTL_MS = 10 * 60 * 1000;
+// Books trae dadas de alta muchas monedas que nadie usa (AED, AUD, CNY…). De Books solo se toman la base y, de estas,
+// las que estén activas; la lista completa del despacho la define ReportesSandbox (`monedas`).
+export const MONEDAS_COMUNES = ['USD', 'EUR', 'MXN'];
 const cache = new Map();
 
 export const codigoMoneda = value => {
@@ -60,7 +63,8 @@ export default class MonedasService {
                 let lista = [];
                 try { lista = (await this.http.get(`${api}/settings/currencies`, options)).data?.currencies ?? []; }
                 catch (error) { console.warn('[monedas] Books no dio la lista de monedas', { org, status: error?.response?.status ?? null }); }
-                return normalizarMonedas(base, lista);
+                const activas = new Set(normalizarMonedas(base, lista).monedas);
+                return normalizarMonedas(base, MONEDAS_COMUNES.filter(m => activas.has(m)));
             });
         } catch (error) {
             console.warn('[monedas] Books no respondió', { org, status: error?.response?.status ?? null, code: error?.response?.data?.code ?? null });

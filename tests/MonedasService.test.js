@@ -31,7 +31,8 @@ test('usa lo que manda el servidor y no consulta Books', silencio(async () => {
 test('sin campos del servidor, toma la moneda y la lista de Books; guarda en caché', silencio(async () => {
     const llamadas = []; let pedidas = 0;
     const api = { request: async () => { pedidas++; return { config: {} }; } };
-    const s = new MonedasService('949475275', { api, auth, http: books('DOP', ['USD', 'DOP', 'EUR'], llamadas) });
+    const s = new MonedasService('949475275', { api, auth, http: books('DOP', ['AED', 'EUR', 'AUD', 'DOP', 'USD', 'JPY'], llamadas) });
+    // De Books: la base y, de USD, EUR y MXN, las activas (no AED, AUD, JPY…).
     assert.deepEqual(await s.obtener(), { moneda_base: 'DOP', monedas: ['DOP', 'USD', 'EUR'], fuente: 'books' });
     await s.obtener();
     assert.equal(pedidas, 1); assert.equal(llamadas.length, 2);
