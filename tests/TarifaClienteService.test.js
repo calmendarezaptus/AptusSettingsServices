@@ -35,7 +35,7 @@ test('validateTarifa: general y de cliente; abogado, nivel y proyecto → 403 co
     assert.equal(status({ moneda: 'MXN', tarifa: 1, tipo_id: 2 }), 403);
     assert.equal(status({ moneda: 'MXN', tarifa: 1, proyecto_id: 5 }), 403);
     assert.throws(() => validateTarifa({ moneda: 'MXN', tarifa: 1, abogado_id: 2 }), /Configuración de abogados/);
-    for (const body of [null, [], { moneda: 'GBP', tarifa: 1 }, { moneda: 'MXN', tarifa: -1 }, { moneda: 'MXN', tarifa: 1.234 }, { moneda: 'MXN', tarifa: '10' },
+    for (const body of [null, [], { moneda: 'gbp', tarifa: 1 }, { moneda: 'PESOS', tarifa: 1 }, { moneda: 'MXN', tarifa: -1 }, { moneda: 'MXN', tarifa: 1.234 }, { moneda: 'MXN', tarifa: '10' },
         { moneda: 'MXN', tarifa: 1, cliente_id: 'abc' }, { moneda: 'MXN', tarifa: 1, cliente_id: '9', abogado_id: 1, tipo_id: 2 }, { moneda: 'MXN', tarifa: 1, cliente_id: '9', abogado_id: 1.5 }]) {
         assert.equal(status(body), 400, JSON.stringify(body));
     }

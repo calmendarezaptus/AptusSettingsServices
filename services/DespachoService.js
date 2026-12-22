@@ -97,9 +97,9 @@ export function validateConcepto(body) {
 
 // ── Catálogos ────────────────────────────────────────────────────────────────
 function tarifasNivel(body, payload, { create }) {
-    for (const m of ['mxn', 'usd', 'eur']) {
-        const key = 'tarifa_' + m;
-        if (!has(body, key)) continue;
+    // tarifa_<moneda> con cualquier código ISO de 3 letras (tarifa_dop en Ríos Legal); ReportesSandbox decide cuáles admite.
+    for (const key of Object.keys(body).filter(k => /^tarifa_[a-z]{3}$/.test(k))) {
+        const m = key.slice(7);
         if (body[key] === null) { if (create) continue; payload[key] = ''; continue; } // vacía = la quita
         if (!money(body[key])) throw new DespachoError(`La tarifa en ${m.toUpperCase()} debe ser un número ≥ 0 con máximo 2 decimales.`);
         payload[key] = body[key];
@@ -130,7 +130,7 @@ export const CATALOGOS = {
             const payload = {};
             nombre(body, payload, create);
             tarifasNivel(body, payload, { create });
-            if (create && !['tarifa_mxn', 'tarifa_usd', 'tarifa_eur'].some(k => has(payload, k))) throw new DespachoError('Indica al menos una tarifa por hora.');
+            if (create && !Object.keys(payload).some(k => /^tarifa_[a-z]{3}$/.test(k))) throw new DespachoError('Indica al menos una tarifa por hora.');
             return payload;
         },
         // Borrar un nivel borra sus tarifas (ReportesSandbox responde 409 si un abogado lo usa).

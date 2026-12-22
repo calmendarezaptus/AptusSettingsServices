@@ -13,7 +13,8 @@ export class TarifaError extends Error {
     constructor(message, status = 400) { super(message); this.status = status; }
 }
 
-export const MONEDAS = ['MXN', 'USD', 'EUR'];
+// Cualquier código ISO de 3 letras (DOP en Ríos Legal): ReportesSandbox decide cuáles tiene el despacho.
+export const esMoneda = value => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 export const NIVELES_EDITABLES = ['general', 'cliente', 'cliente_tipo', 'cliente_abogado'];
 export const IDIOMAS = ['es', 'en'];
 
@@ -47,7 +48,7 @@ function noEditable(nivel) {
 export function validateTarifa(body) {
     if (!isObject(body)) throw new TarifaError('Se requiere un objeto JSON.');
     if (present(body.proyecto_id)) throw noEditable('proyecto');
-    if (!MONEDAS.includes(body.moneda)) throw new TarifaError('moneda debe ser MXN, USD o EUR.');
+    if (!esMoneda(body.moneda)) throw new TarifaError('moneda debe ser un código de 3 letras, como MXN, USD o DOP.');
     if (!money(body.tarifa)) throw new TarifaError('tarifa debe ser un número ≥ 0 con máximo 2 decimales.');
     const payload = { moneda: body.moneda, tarifa: body.tarifa };
     if (present(body.cliente_id)) {
