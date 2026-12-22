@@ -7,6 +7,7 @@ import AbogadoConfigService from './services/AbogadoConfigService.js';
 import DespachoService, { CATALOGOS } from './services/DespachoService.js';
 import TarifaClienteService from './services/TarifaClienteService.js';
 import RazonSocialService from './services/RazonSocialService.js';
+import MonedasService from './services/MonedasService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
 import { usarPase } from './core/pase.js';
@@ -56,6 +57,8 @@ app.post('/:organizationId/config-despacho/restablecer', route('Error interno re
 app.get('/:organizationId/conceptos-factura', route('Error interno consultando los conceptos.', req => despacho(req).conceptos()));
 app.get('/:organizationId/conceptos-factura/faltantes', route('Error interno consultando los conceptos.', req => despacho(req).conceptosFaltantes()));
 app.patch('/:organizationId/conceptos-factura/:clave', route('Error interno vinculando el concepto.', req => despacho(req).updateConcepto(req.params.clave, req.body)));
+// Moneda base y monedas del despacho (solo eso: la configuración completa trae datos bancarios).
+app.get('/:organizationId/monedas', route('Error interno consultando las monedas.', req => new MonedasService(req.params.organizationId, { req }).obtener()));
 app.get('/:organizationId/articulos-books', route('Error interno consultando artículos de Books.', req => despacho(req).articulos()));
 for (const name of Object.keys(CATALOGOS)) {
     app.post(`/:organizationId/${name}`, route('Error interno guardando el catálogo.', req => despacho(req).createItem(name, req.body)));

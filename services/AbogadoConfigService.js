@@ -9,7 +9,8 @@ export class AbogadoConfigError extends Error {
     constructor(message, status = 400) { super(message); this.status = status; }
 }
 
-export const MONEDAS = ['MXN', 'USD', 'EUR'];
+// Cualquier código ISO de 3 letras (DOP en Ríos Legal): ReportesSandbox decide cuáles tiene el despacho.
+export const esMoneda = value => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 export const RESPONSABLES = ['facturacion', 'cobranza', 'general'];
 
 const orgId = value => typeof value === 'string' && /^\d{1,20}$/.test(value);
@@ -34,7 +35,7 @@ export function validateAbogadoPatch(body) {
         const t = body.tarifas_propias;
         if (!t || typeof t !== 'object' || Array.isArray(t) || !Object.keys(t).length) throw new AbogadoConfigError('tarifas_propias debe ser un objeto { MXN, USD, EUR }.');
         for (const [moneda, value] of Object.entries(t)) {
-            if (!MONEDAS.includes(moneda)) throw new AbogadoConfigError(`Moneda inválida en tarifas_propias: ${moneda}.`);
+            if (!esMoneda(moneda)) throw new AbogadoConfigError(`Moneda inválida en tarifas_propias: ${moneda}.`);
             if (value !== null && !money(value)) throw new AbogadoConfigError(`La tarifa propia en ${moneda} debe ser un número ≥ 0 con máximo 2 decimales, o vacía.`);
             // Vacía = quita la tarifa propia (vuelve a la de su nivel).
             payload['tarifa_propia_' + moneda.toLowerCase()] = value === null ? '' : value;

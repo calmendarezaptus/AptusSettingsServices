@@ -59,6 +59,9 @@ test('catálogos: niveles con tarifas, tareas y categorías; solo los niveles se
     const v = (name, body, create) => CATALOGOS[name].validate(body, create);
     assert.deepEqual(v('tipos-abogado', { nombre: ' Socio ', tarifa_mxn: 3500, tarifa_usd: null }, true), { nombre: 'Socio', tarifa_mxn: 3500 });
     assert.deepEqual(v('tipos-abogado', { tarifa_usd: null }, false), { tarifa_usd: '' });
+    // Cualquier moneda de 3 letras (DOP en Ríos Legal); claves raras se ignoran y no cuentan como tarifa.
+    assert.deepEqual(v('tipos-abogado', { nombre: 'Socio', tarifa_dop: 3600, tarifa_usd: 100 }, true), { nombre: 'Socio', tarifa_dop: 3600, tarifa_usd: 100 });
+    assert.throws(() => v('tipos-abogado', { nombre: 'Socio', tarifa_pesos: 1 }, true), /al menos una tarifa/);
     assert.throws(() => v('tipos-abogado', { nombre: 'Socio' }, true)); // sin tarifa
     assert.throws(() => v('tipos-abogado', { nombre: 'S', tarifa_mxn: -1 }, true));
     assert.deepEqual(v('tareas-estandar', { nombre: 'Juntas', codigo_utbms: 'l120', facturable: 0, activo: true }, true), { nombre: 'Juntas', codigo_utbms: 'L120', facturable: 0 });

@@ -22,7 +22,7 @@ test('solo los campos permitidos; nombre, correo y foto no se editan', () => {
         nombre: 'X', email: 'a@b.c', foto_url: 'http://x', tarifa_propia_eur: 5,
     }), { tipo_id: 4, activo: 0, tarifa_propia_mxn: 1200, tarifa_propia_usd: '', zoho_user_id: '', responsable: 'general' });
     assert.deepEqual(validateAbogadoPatch({ responsable: null }), { responsable: null });
-    for (const body of [{}, { nombre: 'X' }, { tipo_id: '4' }, { tipo_id: 0 }, { activo: 1 }, { tarifas_propias: {} }, { tarifas_propias: { COP: 1 } },
+    for (const body of [{}, { nombre: 'X' }, { tipo_id: '4' }, { tipo_id: 0 }, { activo: 1 }, { tarifas_propias: {} }, { tarifas_propias: { cop: 1 } }, { tarifas_propias: { PESOS: 1 } },
         { tarifas_propias: { MXN: -1 } }, { tarifas_propias: { MXN: 1.234 } }, { tarifas_propias: [1] }, { zoho_user_id: 446794 }, { zoho_user_id: 'abc' },
         { responsable: 'socio' }, { responsable: '' }, null, []]) {
         assert.throws(() => validateAbogadoPatch(body), undefined, JSON.stringify(body));
